@@ -234,11 +234,11 @@ class OutputSwitcherPopup extends SwitcherPopup.SwitcherPopup {
     }
 
     _keyPressHandler(keysym, action) {
-        if (action == this._action)
+        if (action === this._action)
             this._select(this._next());
-        else if (keysym == Clutter.KEY_Right || keysym == Clutter.KEY_Down)
+        else if (keysym === Clutter.KEY_Right || keysym === Clutter.KEY_Down)
             this._select(this._next());
-        else if (keysym == Clutter.KEY_Left || keysym == Clutter.KEY_Up)
+        else if (keysym === Clutter.KEY_Left || keysym === Clutter.KEY_Up)
             this._select(this._previous());
         else
             return Clutter.EVENT_PROPAGATE;

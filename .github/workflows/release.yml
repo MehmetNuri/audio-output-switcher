@@ -1,0 +1,31 @@
+name: Release
+
+# Push a tag like v1, v2, v3 to build the zip and attach it to a GitHub Release.
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libglib2.0-bin gettext zip
+
+      - name: JavaScript syntax check
+        run: |
+          node --check extension.js
+          node --check prefs.js
+
+      - name: Build zip
+        run: sh build.sh
+
+      - name: Create GitHub Release with the zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/*.shell-extension.zip --generate-notes
