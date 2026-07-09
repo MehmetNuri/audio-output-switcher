@@ -1,0 +1,13 @@
+{
+  "name": "Audio Output Switcher",
+  "description": "A keyboard shortcut (default Super+Alt+O) opens a Super+Space style switcher to quickly change the default audio output device. Shows the same device list as GNOME Sound settings. No panel icon; no external tools (no pactl/subprocess).",
+  "uuid": "audio-output-switcher@mehmetnuri.github.io",
+  "shell-version": [
+    "42",
+    "43",
+    "44"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.audio-output-switcher",
+  "gettext-domain": "audio-output-switcher",
+  "url": "https://github.com/mehmetnuri/audio-output-switcher"
+}

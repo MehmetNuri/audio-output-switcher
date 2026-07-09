@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.audio-output-switcher" path="/org/gnome/shell/extensions/audio-output-switcher/">
+    <key name="toggle-shortcut" type="as">
+      <default><![CDATA[['<Super><Alt>o']]]></default>
+      <summary>Keyboard shortcut to toggle audio output popup</summary>
+      <description>Shortcut used to show the audio output switcher popup.</description>
+    </key>
+  </schema>
+</schemalist>
