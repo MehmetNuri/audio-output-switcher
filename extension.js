@@ -31,7 +31,6 @@ const SwitcherPopup = imports.ui.switcherPopup;
 
 const _ = ExtensionUtils.gettext;
 
-const SCHEMA_ID = 'org.gnome.shell.extensions.audio-output-switcher';
 const SETTINGS_KEY_TOGGLE_SHORTCUT = 'toggle-shortcut';
 const LOG_PREFIX = 'Audio Output Switcher';
 const FALLBACK_ICON = 'audio-speakers-symbolic';
@@ -46,39 +45,27 @@ class AudioOutputManager {
     constructor() {
         this._outputs = new Map(); // outputId -> Gvc.MixerUIDevice
         this._signalIds = [];
-        this._destroyed = false;
 
         this._control = new Gvc.MixerControl({ name: LOG_PREFIX });
 
-        this._connect('output-added', (_c, id) => this._onOutputAdded(id));
-        this._connect('output-removed', (_c, id) => this._outputs.delete(id));
+        this._signalIds.push(
+            this._control.connect('output-added', (_c, id) => this._onOutputAdded(id))
+        );
+        this._signalIds.push(
+            this._control.connect('output-removed', (_c, id) => this._outputs.delete(id))
+        );
 
         this._control.open();
     }
 
-    _connect(signal, callback) {
-        try {
-            this._signalIds.push(this._control.connect(signal, callback));
-        } catch (error) {
-            logError(error, `${LOG_PREFIX}: failed to connect '${signal}' signal`);
-        }
-    }
-
     _onOutputAdded(id) {
-        if (this._destroyed)
-            return;
-        try {
-            const device = this._control.lookup_output_id(id);
-            if (device)
-                this._outputs.set(id, device);
-        } catch (error) {
-            logError(error, `${LOG_PREFIX}: failed to add output device (${id})`);
-        }
+        const device = this._control.lookup_output_id(id);
+        if (device)
+            this._outputs.set(id, device);
     }
 
     isReady() {
-        return !this._destroyed &&
-            this._control.get_state() === Gvc.MixerControlState.READY;
+        return this._control.get_state() === Gvc.MixerControlState.READY;
     }
 
     _activeSinkId() {
@@ -99,18 +86,11 @@ class AudioOutputManager {
         const origins = new Set();
 
         for (const [id, device] of this._outputs) {
-            let description = '';
-            let origin = '';
-            let iconName = '';
-            let streamId = -1;
-            try {
-                description = device.get_description() || '';
-                origin = device.get_origin() || '';
-                iconName = device.get_icon_name() || '';
-                streamId = device.get_stream_id();
-            } catch (error) {
-                continue;
-            }
+            const description = device.get_description() || '';
+            const origin = device.get_origin() || '';
+            const iconName = device.get_icon_name() || '';
+            const streamId = device.get_stream_id();
+
             if (origin)
                 origins.add(origin);
             items.push({
@@ -146,29 +126,15 @@ class AudioOutputManager {
 
         // change_output: default sink + port + profile. This is how GNOME Sound
         // settings changes the output device; no external tool (pactl) required.
-        try {
-            this._control.change_output(device);
-        } catch (error) {
-            logError(error, `${LOG_PREFIX}: change_output failed`);
-        }
+        this._control.change_output(device);
     }
 
     destroy() {
-        this._destroyed = true;
-        for (const id of this._signalIds) {
-            try {
-                this._control.disconnect(id);
-            } catch (error) {
-                // ignore
-            }
-        }
+        for (const id of this._signalIds)
+            this._control.disconnect(id);
         this._signalIds = [];
         this._outputs.clear();
-        try {
-            this._control.close();
-        } catch (error) {
-            // ignore
-        }
+        this._control.close();
         this._control = null;
     }
 }
@@ -265,7 +231,7 @@ class AudioOutputSwitcherExtension {
     }
 
     enable() {
-        this._settings = ExtensionUtils.getSettings(SCHEMA_ID);
+        this._settings = ExtensionUtils.getSettings();
         this._manager = new AudioOutputManager();
 
         this._addKeybinding();
@@ -288,11 +254,7 @@ class AudioOutputSwitcherExtension {
         }
 
         if (this._settings && this._settingsChangedId) {
-            try {
-                this._settings.disconnect(this._settingsChangedId);
-            } catch (error) {
-                // ignore
-            }
+            this._settings.disconnect(this._settingsChangedId);
             this._settingsChangedId = 0;
         }
         this._settings = null;
@@ -305,25 +267,17 @@ class AudioOutputSwitcherExtension {
 
     _addKeybinding() {
         this._removeKeybinding();
-        try {
-            this._keybindingAction = Main.wm.addKeybinding(
-                SETTINGS_KEY_TOGGLE_SHORTCUT,
-                this._settings,
-                Meta.KeyBindingFlags.NONE,
-                Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
-                (display, window, binding) => this._switchOutput(binding)
-            );
-        } catch (error) {
-            logError(error, `${LOG_PREFIX}: failed to register keybinding`);
-        }
+        this._keybindingAction = Main.wm.addKeybinding(
+            SETTINGS_KEY_TOGGLE_SHORTCUT,
+            this._settings,
+            Meta.KeyBindingFlags.NONE,
+            Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
+            (display, window, binding) => this._switchOutput(binding)
+        );
     }
 
     _removeKeybinding() {
-        try {
-            Main.wm.removeKeybinding(SETTINGS_KEY_TOGGLE_SHORTCUT);
-        } catch (error) {
-            // ignore
-        }
+        Main.wm.removeKeybinding(SETTINGS_KEY_TOGGLE_SHORTCUT);
         this._keybindingAction = null;
     }
 

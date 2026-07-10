@@ -13,7 +13,6 @@ const ExtensionUtils = imports.misc.extensionUtils;
 
 const _ = ExtensionUtils.gettext;
 
-const SCHEMA_ID = 'org.gnome.shell.extensions.audio-output-switcher';
 const KEY = 'toggle-shortcut';
 const DEFAULT_SHORTCUT = '<Super><Alt>o';
 
@@ -36,7 +35,7 @@ function _accelLabel(accel) {
 }
 
 function buildPrefsWidget() {
-    const settings = ExtensionUtils.getSettings(SCHEMA_ID);
+    const settings = ExtensionUtils.getSettings();
 
     const page = new Gtk.Box({
         orientation: Gtk.Orientation.VERTICAL,
